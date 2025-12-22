@@ -214,20 +214,20 @@ i915-y += \
 
 # Virtualization support
 iov-y += \
-       i915_sriov.o \
-       i915_sriov_sysfs.o \
-       gt/iov/intel_iov.o \
-       gt/iov/intel_iov_debugfs.o \
-       gt/iov/intel_iov_event.o \
-       gt/iov/intel_iov_migration.o \
-       gt/iov/intel_iov_ggtt.o \
-       gt/iov/intel_iov_memirq.o \
-       gt/iov/intel_iov_provisioning.o \
-       gt/iov/intel_iov_query.o \
-       gt/iov/intel_iov_relay.o \
-       gt/iov/intel_iov_service.o \
-       gt/iov/intel_iov_state.o \
-       gt/iov/intel_iov_sysfs.o
+	i915_sriov.o \
+	i915_sriov_sysfs.o \
+	gt/iov/intel_iov.o \
+	gt/iov/intel_iov_debugfs.o \
+	gt/iov/intel_iov_event.o \
+	gt/iov/intel_iov_migration.o \
+	gt/iov/intel_iov_ggtt.o \
+	gt/iov/intel_iov_memirq.o \
+	gt/iov/intel_iov_provisioning.o \
+	gt/iov/intel_iov_query.o \
+	gt/iov/intel_iov_relay.o \
+	gt/iov/intel_iov_service.o \
+	gt/iov/intel_iov_state.o \
+	gt/iov/intel_iov_sysfs.o
 i915-y += $(iov-y)
 
 # graphics hardware monitoring (HWMON) support
@@ -378,7 +378,7 @@ i915-y += \
 	display/vlv_dsi.o \
 	display/vlv_dsi_pll.o
 
-i915-$(CONFIG_DRM_I915_DP_TUNNEL) += \
+i915-y += \
 	display/intel_dp_tunnel.o
 
 i915-y += \
@@ -390,7 +390,7 @@ i915-y += \
 	pxp/intel_pxp_huc.o \
 	pxp/intel_pxp_tee.o
 
-i915-$(CONFIG_DRM_I915_PXP) += \
+i915-y += \
 	pxp/intel_pxp_cmd.o \
 	pxp/intel_pxp_debugfs.o \
 	pxp/intel_pxp_gsccs.o \
@@ -399,17 +399,22 @@ i915-$(CONFIG_DRM_I915_PXP) += \
 	pxp/intel_pxp_session.o
 
 # Post-mortem debug and GPU hang state capture
-i915-$(CONFIG_DRM_I915_CAPTURE_ERROR) += \
+i915-y += \
 	i915_gpu_error.o
 
 # virtual gpu code
 i915-y += \
 	i915_vgpu.o
 
-i915-$(CONFIG_DRM_I915_GVT) += \
+i915-y += \
 	intel_gvt.o \
 	intel_gvt_mmio_table.o
 include $(src)/gvt/Makefile
+
+# Enable locally for CONFIG_DRM_I915_WERROR=y. See also scripts/Makefile.build
+ifdef CONFIG_DRM_I915_WERROR
+    cmd_checkdoc = PYTHONDONTWRITEBYTECODE=1 $(PYTHON3) $(KERNELDOC) -none -Werror $<
+endif
 
 obj-m += i915.o
 obj-m += kvmgt.o

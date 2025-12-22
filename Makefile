@@ -1,5 +1,5 @@
-DKMS_MODULE_VERSION := "2025.11.04-sriov"
-DKMS_MODULE_ORIGIN_KERNEL := "6.18-rc4"
+DKMS_MODULE_VERSION := "2025.12.10-sriov"
+DKMS_MODULE_ORIGIN_KERNEL := "6.18"
 
 LINUXINCLUDE := \
 	-I$(src)/include \
@@ -7,6 +7,8 @@ LINUXINCLUDE := \
 	-I$(src)/include/trace \
 	$(LINUXINCLUDE) \
 	-include $(src)/include/config.h
+
+CONFIG_DRM_GPUSVM := y # we vendor our own copy of the GPUSVM module
 
 subdir-ccflags-y += \
 	-DDKMS_MODULE_VERSION='$(DKMS_MODULE_VERSION)' \
