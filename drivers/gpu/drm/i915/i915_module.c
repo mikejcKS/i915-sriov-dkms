@@ -5,6 +5,7 @@
  */
 
 #include <drm/drm_drv.h>
+#include <drm/drm_print.h>
 
 #include "gem/i915_gem_context.h"
 #include "gem/i915_gem_object.h"
@@ -145,8 +146,4 @@ MODULE_INFO(origin_kernel, DKMS_MODULE_ORIGIN_KERNEL);
 MODULE_DESCRIPTION(DRIVER_DESC);
 MODULE_LICENSE("GPL and additional rights");
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 13, 0)
-MODULE_IMPORT_NS(INTEL_SRIOV_COMPAT);
-#else
 MODULE_IMPORT_NS("INTEL_SRIOV_COMPAT");
-#endif

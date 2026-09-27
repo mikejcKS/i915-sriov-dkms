@@ -22,6 +22,7 @@
 #undef CREATE_TRACE_POINTS
 
 #include <linux/stringify.h>
+/* Vendored from Linux 7.0 */
 
 #undef TRACE_EVENT
 #define TRACE_EVENT(name, proto, args, tstruct, assign, print)	\

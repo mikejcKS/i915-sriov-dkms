@@ -11,7 +11,7 @@
 
 #include "xe_device.h"
 #include "xe_exec_queue.h"
-#include "xe_gt.h"
+#include "xe_gt_types.h"
 #include "xe_hw_engine_types.h"
 #include "xe_hw_fence.h"
 #include "xe_lrc.h"
@@ -110,15 +110,12 @@ struct xe_sched_job *xe_sched_job_create(struct xe_exec_queue *q,
 		return ERR_PTR(-ENOMEM);
 
 	job->q = q;
+	job->sample_timestamp = U64_MAX;
 	kref_init(&job->refcount);
 	xe_exec_queue_get(job->q);
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 17, 0)
-	err = drm_sched_job_init(&job->drm, q->entity, 1, NULL);
-#else
 	err = drm_sched_job_init(&job->drm, q->entity, 1, NULL,
 				 q->xef ? q->xef->drm->client_id : 0);
-#endif
 	if (err)
 		goto err_free;
 
@@ -150,6 +147,7 @@ struct xe_sched_job *xe_sched_job_create(struct xe_exec_queue *q,
 	for (i = 0; i < width; ++i)
 		job->ptrs[i].batch_addr = batch_addr[i];
 
+	atomic_inc(&q->job_cnt);
 	xe_pm_runtime_get_noresume(job_to_xe(job));
 	trace_xe_sched_job_create(job);
 	return job;
@@ -164,11 +162,11 @@ err_free:
 }
 
 /**
- * xe_sched_job_destroy - Destroy XE schedule job
- * @ref: reference to XE schedule job
+ * xe_sched_job_destroy - Destroy Xe schedule job
+ * @ref: reference to Xe schedule job
  *
  * Called when ref == 0, drop a reference to job's xe_engine + fence, cleanup
- * base DRM schedule job, and free memory for XE schedule job.
+ * base DRM schedule job, and free memory for Xe schedule job.
  */
 void xe_sched_job_destroy(struct kref *ref)
 {
@@ -181,6 +179,7 @@ void xe_sched_job_destroy(struct kref *ref)
 	dma_fence_put(job->fence);
 	drm_sched_job_cleanup(&job->drm);
 	job_free(job);
+	atomic_dec(&q->job_cnt);
 	xe_exec_queue_put(q);
 	xe_pm_runtime_put(xe);
 }
@@ -191,11 +190,19 @@ static bool xe_fence_set_error(struct dma_fence *fence, int error)
 	unsigned long irq_flags;
 	bool signaled;
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+	dma_fence_lock_irqsave(fence, irq_flags);
+#else
 	spin_lock_irqsave(fence->lock, irq_flags);
+#endif
 	signaled = test_bit(DMA_FENCE_FLAG_SIGNALED_BIT, &fence->flags);
 	if (!signaled)
 		dma_fence_set_error(fence, error);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+	dma_fence_unlock_irqrestore(fence, irq_flags);
+#else
 	spin_unlock_irqrestore(fence->lock, irq_flags);
+#endif
 
 	return signaled;
 }
@@ -224,15 +231,9 @@ bool xe_sched_job_started(struct xe_sched_job *job)
 	struct dma_fence *fence = dma_fence_chain_contained(job->fence);
 	struct xe_lrc *lrc = job->q->lrc[0];
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 17, 0)
-	return !__dma_fence_is_later(xe_sched_job_lrc_seqno(job),
-				     xe_lrc_start_seqno(lrc),
-				     fence->ops);
-#else
 	return !__dma_fence_is_later(fence,
 				     xe_sched_job_lrc_seqno(job),
 				     xe_lrc_start_seqno(lrc));
-#endif
 }
 
 bool xe_sched_job_completed(struct xe_sched_job *job)
@@ -245,15 +246,9 @@ bool xe_sched_job_completed(struct xe_sched_job *job)
 	 * parallel handshake is done.
 	 */
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 17, 0)
-	return !__dma_fence_is_later(xe_sched_job_lrc_seqno(job),
-				     xe_lrc_seqno(lrc),
-				     fence->ops);
-#else
 	return !__dma_fence_is_later(fence,
 				     xe_sched_job_lrc_seqno(job),
 				     xe_lrc_seqno(lrc));
-#endif
 }
 
 void xe_sched_job_arm(struct xe_sched_job *job)
@@ -309,23 +304,6 @@ void xe_sched_job_push(struct xe_sched_job *job)
 	trace_xe_sched_job_exec(job);
 	drm_sched_entity_push_job(&job->drm);
 	xe_sched_job_put(job);
-}
-
-/**
- * xe_sched_job_last_fence_add_dep - Add last fence dependency to job
- * @job:job to add the last fence dependency to
- * @vm: virtual memory job belongs to
- *
- * Returns:
- * 0 on success, or an error on failing to expand the array.
- */
-int xe_sched_job_last_fence_add_dep(struct xe_sched_job *job, struct xe_vm *vm)
-{
-	struct dma_fence *fence;
-
-	fence = xe_exec_queue_last_fence_get(job->q, vm);
-
-	return drm_sched_job_add_dependency(&job->drm, fence);
 }
 
 /**

@@ -12,7 +12,6 @@
 
 #include "xe_device.h"
 #include "xe_device_types.h"
-#include "xe_drv.h"
 #include "xe_mmio.h"
 #include "xe_platform_types.h"
 #include "xe_pm.h"
@@ -141,6 +140,40 @@ static int xe_guid_decode(u32 guid, int *index, u32 *offset)
 	return 0;
 }
 
+#ifdef IDB_XE_PMT_TELEM_READ_USE_KERNEL_DEV
+int xe_pmt_telem_read(struct device *dev, u32 guid, u64 *data, loff_t user_offset,
+		      u32 count)
+{
+	struct xe_device *xe = kdev_to_xe_device(dev);
+	void __iomem *telem_addr = xe->mmio.regs + BMG_TELEMETRY_OFFSET;
+	u32 mem_region;
+	u32 offset;
+	int ret;
+
+	ret = xe_guid_decode(guid, &mem_region, &offset);
+	if (ret)
+		return ret;
+
+	telem_addr += offset + user_offset;
+
+	guard(mutex)(&xe->pmt.lock);
+
+	if (!xe->soc_remapper.set_telem_region)
+		return -ENODEV;
+
+	/* indicate that we are not at an appropriate power level */
+	if (!xe_pm_runtime_get_if_active(xe))
+		return -ENODATA;
+
+	/* set SoC re-mapper index register based on GUID memory region */
+	xe->soc_remapper.set_telem_region(xe, mem_region);
+
+	memcpy_fromio(data, telem_addr, count);
+	xe_pm_runtime_put(xe);
+
+	return count;
+}
+#else
 int xe_pmt_telem_read(struct pci_dev *pdev, u32 guid, u64 *data, loff_t user_offset,
 		      u32 count)
 {
@@ -158,19 +191,22 @@ int xe_pmt_telem_read(struct pci_dev *pdev, u32 guid, u64 *data, loff_t user_off
 
 	guard(mutex)(&xe->pmt.lock);
 
+	if (!xe->soc_remapper.set_telem_region)
+		return -ENODEV;
+
 	/* indicate that we are not at an appropriate power level */
 	if (!xe_pm_runtime_get_if_active(xe))
 		return -ENODATA;
 
 	/* set SoC re-mapper index register based on GUID memory region */
-	xe_mmio_rmw32(xe_root_tile_mmio(xe), SG_REMAP_INDEX1, SG_REMAP_BITS,
-		      REG_FIELD_PREP(SG_REMAP_BITS, mem_region));
+	xe->soc_remapper.set_telem_region(xe, mem_region);
 
 	memcpy_fromio(data, telem_addr, count);
 	xe_pm_runtime_put(xe);
 
 	return count;
 }
+#endif
 
 static struct pmt_callbacks xe_pmt_cb = {
 	.read_telem = xe_pmt_telem_read,
@@ -197,7 +233,9 @@ void xe_vsec_init(struct xe_device *xe)
 {
 	struct intel_vsec_platform_info *info;
 	struct device *dev = xe->drm.dev;
+#ifndef IDB_XE_PMT_TELEM_READ_USE_KERNEL_DEV
 	struct pci_dev *pdev = to_pci_dev(dev);
+#endif
 	enum xe_vsec platform;
 
 	platform = get_platform_info(xe);
@@ -220,10 +258,10 @@ void xe_vsec_init(struct xe_device *xe)
 	 * Register a VSEC. Cleanup is handled using device managed
 	 * resources.
 	 */
-	intel_vsec_register(pdev, info);
-}
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 13, 0)
-MODULE_IMPORT_NS(INTEL_VSEC);
+#ifdef IDB_XE_PMT_TELEM_READ_USE_KERNEL_DEV
+	intel_vsec_register(dev, info);
 #else
-MODULE_IMPORT_NS("INTEL_VSEC");
+	intel_vsec_register(pdev, info);
 #endif
+}
+MODULE_IMPORT_NS("INTEL_VSEC");

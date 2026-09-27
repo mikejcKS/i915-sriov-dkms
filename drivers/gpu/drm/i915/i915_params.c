@@ -73,9 +73,6 @@ i915_param_named(max_vfs, uint, 0400,
 	"Limit number of virtual functions to allocate. "
 	"(0 = no VFs [default]; N = allow up to N VFs)");
 
-i915_param_named(enable_mtl_rcs_ccs_wa, bool, 0400,
-	"Enable the RCS/CCS switchout hold workaround for MTL (only some workloads are affected by issue and w/a has a performance penalty) (default:false)");
-
 #if IS_ENABLED(CONFIG_DRM_I915_CAPTURE_ERROR)
 i915_param_named(error_capture, bool, 0400,
 	"Record the GPU state following a hang. "
@@ -121,11 +118,6 @@ i915_param_named_unsafe(huc_firmware_path, charp, 0400,
 i915_param_named_unsafe(gsc_firmware_path, charp, 0400,
 	"GSC firmware path to use instead of the default one");
 
-#if IS_ENABLED(CONFIG_DRM_I915_DEBUG)
-i915_param_named_unsafe(inject_probe_failure, uint, 0400,
-	"Force an error after a number of failure check points (0:disabled (default), N:force failure at the Nth failure check point)");
-#endif
-
 #if IS_ENABLED(CONFIG_DRM_I915_GVT)
 i915_param_named(enable_gvt, bool, 0400,
 	"Enable support for Intel GVT-g graphics virtualization host support(default:false)");
@@ -152,6 +144,9 @@ i915_param_named_unsafe(lmem_bar_size, uint, 0400,
 i915_param_named(enable_debug_only_api, bool, 0400,
 		 "Enable support for unstable debug only userspace API. (default:false)");
 #endif
+
+i915_param_named_unsafe(xelp_enable_ccs, bool, 0400,
+	"Enable experimental CCS on Xe_LP platforms (default: false)");
 
 static void _param_print_bool(struct drm_printer *p, const char *name,
 			      bool val)

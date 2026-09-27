@@ -108,7 +108,11 @@ int remap_io_mapping(struct vm_area_struct *vma,
 
 	err = apply_to_page_range(r.mm, addr, size, remap_pfn, &r);
 	if (unlikely(err)) {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+		zap_special_vma_range(vma, addr, (r.pfn - pfn) << PAGE_SHIFT);
+#else
 		zap_vma_ptes(vma, addr, (r.pfn - pfn) << PAGE_SHIFT);
+#endif
 		return err;
 	}
 
@@ -156,7 +160,11 @@ int remap_io_sg(struct vm_area_struct *vma,
 
 	err = apply_to_page_range(r.mm, addr, size, remap_sg, &r);
 	if (unlikely(err)) {
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 1, 0)
+		zap_special_vma_range(vma, addr, r.pfn << PAGE_SHIFT);
+#else
 		zap_vma_ptes(vma, addr, r.pfn << PAGE_SHIFT);
+#endif
 		return err;
 	}
 

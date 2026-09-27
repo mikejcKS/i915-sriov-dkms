@@ -396,10 +396,14 @@ intel_panel_detect(struct drm_connector *connector, bool force)
 
 enum drm_mode_status
 intel_panel_mode_valid(struct intel_connector *connector,
-		       const struct drm_display_mode *mode)
+		       const struct drm_display_mode *mode,
+		       int *target_clock)
 {
 	const struct drm_display_mode *fixed_mode =
 		intel_panel_fixed_mode(connector, mode);
+
+	if (target_clock)
+		*target_clock = mode->clock;
 
 	if (!fixed_mode)
 		return MODE_OK;
@@ -412,6 +416,9 @@ intel_panel_mode_valid(struct intel_connector *connector,
 
 	if (drm_mode_vrefresh(mode) != drm_mode_vrefresh(fixed_mode))
 		return MODE_PANEL;
+
+	if (target_clock)
+		*target_clock = fixed_mode->clock;
 
 	return MODE_OK;
 }
@@ -463,7 +470,6 @@ void intel_panel_fini(struct intel_connector *connector)
 	}
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 16, 0)
 /*
  * If the panel was already enabled at probe, and we took over the state, the
  * panel prepared state is out of sync, and the panel followers won't be
@@ -595,4 +601,3 @@ void intel_panel_unprepare(const struct drm_connector_state *old_conn_state)
 
 	drm_panel_unprepare(panel->base);
 }
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(6, 16, 0) */
