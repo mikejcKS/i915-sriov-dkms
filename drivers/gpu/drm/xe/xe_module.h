@@ -12,7 +12,6 @@ struct work_struct;
 
 /* Module modprobe variables */
 struct xe_modparam {
-	bool force_execlist;
 	bool probe_display;
 	int force_vram_bar_size;
 	int guc_log_level;
@@ -25,7 +24,7 @@ struct xe_modparam {
 #endif
 	unsigned int wedged_mode;
 	u32 svm_notifier_size;
-	bool xelp_enable_ccs;
+	int xelp_enable_ccs;
 };
 
 extern struct xe_modparam xe_modparam;

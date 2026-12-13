@@ -2,8 +2,7 @@
 
 1. Install the kernel headers. Note that if you are using a different kernel, replace the package name, such as `linux-headers`, `linux-zen-headers` or `linux-lts-headers`.
 
-2. For Arch Linux users, [i915-sriov-dkms](https://aur.archlinux.org/packages/i915-sriov-dkms) is available in AUR, you can install it with `yay -S i915-sriov-dkms`.
-   Or you can download the package from the [Releases Page](https://github.com/strongtz/i915-sriov-dkms/releases) and install it with `pacman -U`.
+2. Download the package from the [Releases Page](https://github.com/strongtz/i915-sriov-dkms/releases) and install it with `pacman -U`.
 
 3. Add required kernel parameters based on your bootloader. You can refer to the Arch Linux Wiki [here](https://wiki.archlinux.org/title/Kernel_parameters#).
 
@@ -33,4 +32,4 @@ To apply this configuration, follow the **[Block VFs Setup Guide](block-vfs.md)*
 Remove the package with `pacman -R i915-sriov-dkms`.
 
 If you installed the module manually, or if the package manager fails to remove it from the kernel tree, you can remove it forcibly with:
-`dkms remove i915-sriov-dkms/2026.09.16`
+`dkms remove i915-sriov-dkms/2026.11.26`

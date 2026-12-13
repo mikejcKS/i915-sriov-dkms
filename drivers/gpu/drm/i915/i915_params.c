@@ -128,13 +128,6 @@ i915_param_named_unsafe(request_timeout_ms, uint, 0600,
 			"Default request/fence/batch buffer expiration timeout.");
 #endif
 
-#if IS_ENABLED(CONFIG_DRM_I915_DEBUG_IOV)
-i915_param_named_unsafe(vfs_flr_mask, ulong, 0600,
-	"Bitmask to enable (1) or disable (0) cleaning by PF VF's resources "
-	"(GGTT and LMEM) after FLR (default: ~0 - cleaning enable for all VFs) "
-	"Bit number indicates VF number, e.g. bit 1 indicates VF1");
-#endif
-
 i915_param_named_unsafe(lmem_size, uint, 0400,
 			"Set the lmem size(in MiB) for each region. (default: 0, all memory)");
 i915_param_named_unsafe(lmem_bar_size, uint, 0400,
@@ -145,8 +138,13 @@ i915_param_named(enable_debug_only_api, bool, 0400,
 		 "Enable support for unstable debug only userspace API. (default:false)");
 #endif
 
-i915_param_named_unsafe(xelp_enable_ccs, bool, 0400,
-	"Enable experimental CCS on Xe_LP platforms (default: false)");
+i915_param_named_unsafe(xelp_enable_ccs, int, 0400,
+	"Control experimental CCS on Xe_LP platforms");
+
+i915_param_named_unsafe(vf_init_engine_reset, bool, 0400,
+	"SR-IOV VF: force a GuC engine reset (fake watchdog) on every engine before recording the "
+	"default context state at probe. Can reset the whole GT and wedge other VFs on the same "
+	"device. (default: false)");
 
 static void _param_print_bool(struct drm_printer *p, const char *name,
 			      bool val)
